@@ -149,14 +149,14 @@ export const TABLES: TableInfo[] = [
     number: 16,
     label: "Table 16",
     name: "Table 16",
-    description: "Table 16 (includes 4 Media seats for review)",
+    description: "Table 16 (6 named guests, 2 open placeholders)",
   },
   {
     id: "table-17",
     number: 17,
     label: "Table 17",
     name: "Table 17",
-    description: "Table 17",
+    description: "Table 17 (Renz Peña, 4 Media seats, 3 open placeholders)",
   },
 ];
 
@@ -543,9 +543,9 @@ export const GUESTS: GuestInfo[] = [
   {
     id: "g-48",
     name: "Mark Laurenz Listangco",
-    tableNumber: 2,
-    tableLabel: "Table 2",
-    tableName: "Table 2",
+    tableNumber: 10,
+    tableLabel: "Table 10",
+    tableName: "Table 10",
     role: "Groomsman",
     aliases: ["Mr. Mark Laurenz Listangco", "Laurenz Listangco", "Mark Laurenz", "Laurenz"],
   },
@@ -588,9 +588,9 @@ export const GUESTS: GuestInfo[] = [
   {
     id: "g-60",
     name: "Kyla Clavecillas",
-    tableNumber: 2,
-    tableLabel: "Table 2",
-    tableName: "Table 2",
+    tableNumber: 7,
+    tableLabel: "Table 7",
+    tableName: "Table 7",
     role: "Bridesmaid",
     aliases: ["Ms. Kyla Clavecillas", "Kyla"],
   },
@@ -664,9 +664,9 @@ export const GUESTS: GuestInfo[] = [
   {
     id: "g-90",
     name: "John Carlo Rodriguez",
-    tableNumber: 3,
-    tableLabel: "Table 3",
-    tableName: "Table 3",
+    tableNumber: 4,
+    tableLabel: "Table 4",
+    tableName: "Table 4",
     aliases: ["JC Rodriguez"],
   },
   {
@@ -731,17 +731,17 @@ export const GUESTS: GuestInfo[] = [
   {
     id: "g-97",
     name: "Arjohn Tresvalles",
-    tableNumber: 4,
-    tableLabel: "Table 4",
-    tableName: "Table 4",
+    tableNumber: 2,
+    tableLabel: "Table 2",
+    tableName: "Table 2",
     aliases: ["Arjohn"],
   },
   {
     id: "g-98",
     name: "Angelyn Tresvalles",
-    tableNumber: 4,
-    tableLabel: "Table 4",
-    tableName: "Table 4",
+    tableNumber: 2,
+    tableLabel: "Table 2",
+    tableName: "Table 2",
     aliases: ["Angelyn"],
   },
 
@@ -911,6 +911,7 @@ export const GUESTS: GuestInfo[] = [
     tableNumber: 7,
     tableLabel: "Table 7",
     tableName: "Table 7",
+    notes: "Not listed in AP Seating Plan (1).pdf — requires manual verification (previously Table 7)",
     aliases: ["Joash"],
   },
   {
@@ -1281,6 +1282,7 @@ export const GUESTS: GuestInfo[] = [
     tableNumber: 13,
     tableLabel: "Table 13",
     tableName: "Table 13",
+    notes: "Not listed in AP Seating Plan (1).pdf — requires manual verification (previously Table 13)",
     aliases: ["Carmelo"],
   },
   {
@@ -1289,6 +1291,7 @@ export const GUESTS: GuestInfo[] = [
     tableNumber: 13,
     tableLabel: "Table 13",
     tableName: "Table 13",
+    notes: "Not listed in AP Seating Plan (1).pdf — requires manual verification (previously Table 13)",
     aliases: ["Jorina"],
   },
   {
@@ -1297,6 +1300,7 @@ export const GUESTS: GuestInfo[] = [
     tableNumber: 13,
     tableLabel: "Table 13",
     tableName: "Table 13",
+    notes: "Not listed in AP Seating Plan (1).pdf — requires manual verification (previously Table 13)",
     aliases: ["Anica"],
   },
   {
@@ -1305,6 +1309,7 @@ export const GUESTS: GuestInfo[] = [
     tableNumber: 13,
     tableLabel: "Table 13",
     tableName: "Table 13",
+    notes: "Not listed in AP Seating Plan (1).pdf — requires manual verification (previously Table 13)",
     aliases: ["Geraldine Quino", "Geraldine"],
   },
   {
@@ -1337,6 +1342,7 @@ export const GUESTS: GuestInfo[] = [
     tableNumber: 13,
     tableLabel: "Table 13",
     tableName: "Table 13",
+    notes: "Not listed in AP Seating Plan (1).pdf — requires manual verification (previously Table 13)",
     aliases: ["Dithy"],
   },
 
@@ -1400,6 +1406,7 @@ export const GUESTS: GuestInfo[] = [
     tableNumber: 14,
     tableLabel: "Table 14",
     tableName: "Table 14",
+    notes: "Not listed in AP Seating Plan (1).pdf — requires manual verification (previously Table 14)",
     aliases: ["Archie Palaña", "Archie"],
   },
   {
@@ -1481,19 +1488,19 @@ export const GUESTS: GuestInfo[] = [
   {
     id: "g-162",
     name: "April Rose Ann Banzon",
-    tableNumber: 15,
-    tableLabel: "Table 15",
-    tableName: "Table 15",
+    tableNumber: 14,
+    tableLabel: "Table 14",
+    tableName: "Table 14",
     aliases: ["April Banzon", "April Rose Ann", "April"],
   },
 
-  // Table 16 (4 named guests; 4 Media slots flagged for review)
+  // Table 16 (6 named guests; 2 '-' placeholders)
   {
     id: "g-163",
     name: "Renz Peña",
-    tableNumber: 16,
-    tableLabel: "Table 16",
-    tableName: "Table 16",
+    tableNumber: 17,
+    tableLabel: "Table 17",
+    tableName: "Table 17",
     aliases: ["Renz Pena", "Renz"],
   },
   {
@@ -1519,6 +1526,89 @@ export const GUESTS: GuestInfo[] = [
     tableLabel: "Table 16",
     tableName: "Table 16",
     aliases: ["Gerson"],
+  },
+
+  // Newly added guests from AP Seating Plan (1).pdf
+  {
+    id: "g-167",
+    name: "Rain Zaw",
+    tableNumber: 3,
+    tableLabel: "Table 3",
+    tableName: "Table 3",
+    notes: "Added from AP Seating Plan (1).pdf",
+    aliases: ["Rain"],
+  },
+  {
+    id: "g-168",
+    name: "Vivian Alvaran",
+    tableNumber: 4,
+    tableLabel: "Table 4",
+    tableName: "Table 4",
+    notes: "Added from AP Seating Plan (1).pdf",
+    aliases: ["Vivian"],
+  },
+  {
+    id: "g-169",
+    name: "Christian Magtira",
+    tableNumber: 13,
+    tableLabel: "Table 13",
+    tableName: "Table 13",
+    notes: "Added from AP Seating Plan (1).pdf",
+    aliases: ["Christian"],
+  },
+  {
+    id: "g-170",
+    name: "Jan Marie Traquiña",
+    tableNumber: 13,
+    tableLabel: "Table 13",
+    tableName: "Table 13",
+    notes: "Added from AP Seating Plan (1).pdf",
+    aliases: ["Jan Marie Traquina", "Jan Marie"],
+  },
+  {
+    id: "g-171",
+    name: "Isabel Graciano",
+    tableNumber: 13,
+    tableLabel: "Table 13",
+    tableName: "Table 13",
+    notes: "Added from AP Seating Plan (1).pdf",
+    aliases: ["Isabel"],
+  },
+  {
+    id: "g-172",
+    name: "Bambam Adarna",
+    tableNumber: 13,
+    tableLabel: "Table 13",
+    tableName: "Table 13",
+    notes: "Added from AP Seating Plan (1).pdf",
+    aliases: ["Bambam"],
+  },
+  {
+    id: "g-173",
+    name: "Atty. Jade Lorenzo",
+    tableNumber: 16,
+    tableLabel: "Table 16",
+    tableName: "Table 16",
+    notes: "Added from AP Seating Plan (1).pdf",
+    aliases: ["Jade Lorenzo", "Atty Jade Lorenzo", "Jade"],
+  },
+  {
+    id: "g-174",
+    name: "Jen Garcia",
+    tableNumber: 16,
+    tableLabel: "Table 16",
+    tableName: "Table 16",
+    notes: "Added from AP Seating Plan (1).pdf",
+    aliases: ["Jen"],
+  },
+  {
+    id: "g-175",
+    name: "Ronalinn Albalos",
+    tableNumber: 16,
+    tableLabel: "Table 16",
+    tableName: "Table 16",
+    notes: "Added from AP Seating Plan (1).pdf",
+    aliases: ["Ronalinn"],
   },
 
   // Existing guests not listed in AP Seating Plan.pdf (preserved for manual review)
