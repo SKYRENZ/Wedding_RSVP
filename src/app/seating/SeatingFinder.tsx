@@ -4,10 +4,9 @@ import { useState, useMemo, useRef, useEffect } from "react";
 import Image from "next/image";
 import { GuestInfo, getGuestTableLabel, searchGuests } from "@/data/seatingData";
 
-interface ViewportState {
-  isKeyboardOpen: boolean;
-  visibleHeight: number | null;
-  offsetTop: number;
+interface KeyboardLayout {
+  isOpen: boolean;
+  shiftY: number;
   dropdownMaxHeight: number;
 }
 
@@ -16,61 +15,83 @@ export default function SeatingFinder() {
   const [selectedGuest, setSelectedGuest] = useState<GuestInfo | null>(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
-  const [viewport, setViewport] = useState<ViewportState>({
-    isKeyboardOpen: false,
-    visibleHeight: null,
-    offsetTop: 0,
+  const [keyboardLayout, setKeyboardLayout] = useState<KeyboardLayout>({
+    isOpen: false,
+    shiftY: 0,
     dropdownMaxHeight: 260,
   });
 
+  const frameRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const baseHeightRef = useRef<number>(0);
 
-  // Track mobile virtual keyboard via Visual Viewport API (Android Chrome & iOS Safari)
+  // Single coordinated Visual Viewport listener (Android Chrome, Brave, iOS Safari)
+  // Repositions ONLY the search interface; photograph and branding stay fixed.
   useEffect(() => {
     if (typeof window === "undefined") return;
     const vv = window.visualViewport;
     if (!vv) return;
 
-    baseHeightRef.current = Math.max(window.innerHeight, vv.height);
+    let rafId: number | null = null;
 
-    const updateViewport = () => {
-      const currentBase = Math.max(baseHeightRef.current, window.innerHeight);
-      const heightDiff = currentBase - vv.height;
-      const isKeyboardOpen = heightDiff > 120;
+    const computeLayout = () => {
+      rafId = null;
+      const frame = frameRef.current;
+      if (!frame) return;
 
-      // Estimate available space below the search input (~200px from top when keyboard is open)
-      // keeping 20px clearance above the keyboard.
-      const availableBelow = vv.height - 205 - 20;
-      const dropdownMaxHeight = isKeyboardOpen
-        ? Math.min(260, Math.max(120, availableBelow))
-        : 260;
+      const frameRect = frame.getBoundingClientRect();
+      const visibleTop = Math.max(frameRect.top, vv.offsetTop);
+      const visibleBottom = Math.min(frameRect.bottom, vv.offsetTop + vv.height);
+      const visibleHeight = Math.max(0, visibleBottom - visibleTop);
 
-      setViewport({
-        isKeyboardOpen,
-        visibleHeight: isKeyboardOpen ? vv.height : null,
-        offsetTop: isKeyboardOpen ? vv.offsetTop : 0,
+      // Keyboard is considered open when visible region inside frame shrinks significantly
+      const occludedBottom = frameRect.bottom - visibleBottom;
+      const isOpen = occludedBottom > 120;
+
+      if (!isOpen) {
+        setKeyboardLayout((prev) =>
+          prev.isOpen || prev.shiftY !== 0 || prev.dropdownMaxHeight !== 260
+            ? { isOpen: false, shiftY: 0, dropdownMaxHeight: 260 }
+            : prev
+        );
+        return;
+      }
+
+      const frameCenterY = frameRect.top + frameRect.height / 2;
+      // Place search wrapper in the upper-middle of the visible region so input + dropdown
+      // fit comfortably above the keyboard with >= 16px bottom clearance.
+      const desiredCenterY =
+        visibleTop + Math.min(visibleHeight * 0.34, Math.max(96, visibleHeight - 190));
+      const shiftY = Math.round(Math.min(0, desiredCenterY - frameCenterY));
+
+      // Search wrapper is ~94px tall (label + input), so bottom of input is ~47px below center
+      const inputBottomY = frameCenterY + shiftY + 47;
+      const availableBelow = visibleBottom - inputBottomY - 16;
+      const dropdownMaxHeight = Math.min(260, Math.max(110, Math.floor(availableBelow)));
+
+      setKeyboardLayout({
+        isOpen: true,
+        shiftY,
         dropdownMaxHeight,
       });
     };
 
-    const handleOrientationOrWindowResize = () => {
-      if (!window.visualViewport) return;
-      if (window.visualViewport.height >= window.innerHeight - 40) {
-        baseHeightRef.current = window.innerHeight;
-      }
-      updateViewport();
+    const scheduleUpdate = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(computeLayout);
     };
 
-    vv.addEventListener("resize", updateViewport);
-    vv.addEventListener("scroll", updateViewport);
-    window.addEventListener("resize", handleOrientationOrWindowResize);
+    vv.addEventListener("resize", scheduleUpdate);
+    vv.addEventListener("scroll", scheduleUpdate);
+    window.addEventListener("resize", scheduleUpdate);
 
     return () => {
-      vv.removeEventListener("resize", updateViewport);
-      vv.removeEventListener("scroll", updateViewport);
-      window.removeEventListener("resize", handleOrientationOrWindowResize);
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+      vv.removeEventListener("resize", scheduleUpdate);
+      vv.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
     };
   }, []);
 
@@ -145,24 +166,11 @@ export default function SeatingFinder() {
   };
 
   return (
-    <div className="h-[100dvh] max-h-[100dvh] w-full bg-[#1c110b] flex items-center justify-center overflow-hidden overscroll-none sm:p-6">
-      {/* Editorial portrait canvas: full-bleed on mobile, poised frame on desktop */}
+    <div className="fixed inset-0 w-full bg-[#1c110b] flex items-center justify-center overflow-hidden overscroll-none sm:p-6">
+      {/* Static editorial portrait canvas: never shifts or resizes when keyboard opens */}
       <div
-        className={`relative w-full sm:max-w-[430px] flex flex-col overflow-hidden overscroll-none sm:rounded-sm sm:border sm:border-[#c4a882]/25 sm:shadow-2xl transition-[height] duration-200 ease-out ${
-          viewport.isKeyboardOpen
-            ? ""
-            : "h-[100dvh] sm:h-[min(840px,calc(100dvh-3rem))]"
-        }`}
-        style={{
-          height:
-            viewport.isKeyboardOpen && viewport.visibleHeight
-              ? `${viewport.visibleHeight}px`
-              : undefined,
-          transform:
-            viewport.isKeyboardOpen && viewport.offsetTop
-              ? `translateY(${viewport.offsetTop}px)`
-              : undefined,
-        }}
+        ref={frameRef}
+        className="relative w-full h-full sm:h-[min(840px,calc(100%-3rem))] sm:max-w-[430px] overflow-hidden overscroll-none sm:rounded-sm sm:border sm:border-[#c4a882]/25 sm:shadow-2xl"
       >
         {/* Primary Wedding Photograph */}
         <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
@@ -182,18 +190,14 @@ export default function SeatingFinder() {
           aria-hidden="true"
         />
 
-        {/* Subtle top scrim for monogram & subtitle legibility */}
+        {/* Subtle top scrim for monogram legibility */}
         <div
           className="absolute inset-x-0 top-0 h-56 pointer-events-none bg-gradient-to-b from-[#faf6ef]/70 via-[#faf6ef]/25 to-transparent"
           aria-hidden="true"
         />
 
-        {/* Top Branding Element: positioned above the couple's heads */}
-        <header
-          className={`relative z-10 px-6 flex flex-col items-center text-center shrink-0 transition-[padding] duration-200 ease-out ${
-            viewport.isKeyboardOpen ? "pt-3" : "pt-14 sm:pt-16"
-          }`}
-        >
+        {/* Static Top Branding Element: positioned above the couple's heads */}
+        <header className="relative z-10 pt-14 sm:pt-16 px-6 flex flex-col items-center text-center pointer-events-none">
           <div className="w-32 sm:w-36">
             <Image
               src="/logo/Wordlogo ate transparent.png"
@@ -204,18 +208,27 @@ export default function SeatingFinder() {
               className="w-full h-auto object-contain"
             />
           </div>
+          <p
+            className="mt-2 text-xs sm:text-[13px] tracking-[0.28em] text-[#6d1a36] font-medium"
+            style={{ fontFamily: "var(--font-heading)" }}
+          >
+            12.21.26
+          </p>
         </header>
 
-        {/* Centered Interactive Seat Finder Container */}
+        {/* Independent Centered Seat Finder Layer */}
         <main
-          className={`relative z-10 flex-1 flex justify-center px-6 w-full transition-[padding] duration-200 ease-out ${
-            viewport.isKeyboardOpen
-              ? "items-start pt-4 pb-5"
-              : "items-center pb-16 sm:pb-20"
-          }`}
+          className="absolute inset-0 z-20 flex items-center justify-center px-6 pointer-events-none"
           aria-label="Seat lookup"
         >
-          <div className="w-full max-w-[330px] mx-auto">
+          <div
+            className="w-full max-w-[330px] mx-auto pointer-events-auto transition-transform duration-200 ease-out"
+            style={{
+              transform: keyboardLayout.shiftY
+                ? `translateY(${keyboardLayout.shiftY}px)`
+                : undefined,
+            }}
+          >
             {!selectedGuest ? (
               <div className="relative w-full">
                 <div className="mb-3 flex justify-center">
@@ -226,6 +239,7 @@ export default function SeatingFinder() {
                     Your Seat Awaits You
                   </p>
                 </div>
+
                 <div className="relative w-full">
                   <input
                     ref={searchInputRef}
@@ -269,13 +283,13 @@ export default function SeatingFinder() {
                   )}
                 </div>
 
-                {/* Overlay Suggestions Dropdown (does not shift the search input) */}
+                {/* Overlay Suggestions Dropdown */}
                 {isDropdownOpen && suggestions.length > 0 && (
                   <div
                     id="seating-suggestions"
                     ref={dropdownRef}
                     role="listbox"
-                    style={{ maxHeight: `${viewport.dropdownMaxHeight}px` }}
+                    style={{ maxHeight: `${keyboardLayout.dropdownMaxHeight}px` }}
                     className="absolute left-0 right-0 top-full mt-2 z-30 bg-[#faf6ef]/[0.98] border border-[#c4a882]/80 rounded-md shadow-lg overflow-y-auto overscroll-contain divide-y divide-[#c4a882]/30"
                   >
                     {suggestions.map((guest, idx) => {
