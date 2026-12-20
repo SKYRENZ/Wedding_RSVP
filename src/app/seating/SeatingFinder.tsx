@@ -145,13 +145,13 @@ export default function SeatingFinder() {
   };
 
   return (
-    <div className="min-h-[100dvh] w-full bg-[#1c110b] flex items-center justify-center sm:p-6">
+    <div className="h-[100dvh] max-h-[100dvh] w-full bg-[#1c110b] flex items-center justify-center overflow-hidden overscroll-none sm:p-6">
       {/* Editorial portrait canvas: full-bleed on mobile, poised frame on desktop */}
       <div
-        className={`relative w-full sm:max-w-[430px] flex flex-col overflow-hidden sm:rounded-sm sm:border sm:border-[#c4a882]/25 sm:shadow-2xl transition-[height] duration-200 ease-out ${
+        className={`relative w-full sm:max-w-[430px] flex flex-col overflow-hidden overscroll-none sm:rounded-sm sm:border sm:border-[#c4a882]/25 sm:shadow-2xl transition-[height] duration-200 ease-out ${
           viewport.isKeyboardOpen
             ? ""
-            : "min-h-[100dvh] sm:min-h-[min(840px,calc(100dvh-3rem))]"
+            : "h-[100dvh] sm:h-[min(840px,calc(100dvh-3rem))]"
         }`}
         style={{
           height:
@@ -276,7 +276,7 @@ export default function SeatingFinder() {
                     ref={dropdownRef}
                     role="listbox"
                     style={{ maxHeight: `${viewport.dropdownMaxHeight}px` }}
-                    className="absolute left-0 right-0 top-full mt-2 z-30 bg-[#faf6ef]/[0.98] border border-[#c4a882]/80 rounded-md shadow-lg overflow-y-auto divide-y divide-[#c4a882]/30"
+                    className="absolute left-0 right-0 top-full mt-2 z-30 bg-[#faf6ef]/[0.98] border border-[#c4a882]/80 rounded-md shadow-lg overflow-y-auto overscroll-contain divide-y divide-[#c4a882]/30"
                   >
                     {suggestions.map((guest, idx) => {
                       const isHighlighted = idx === highlightedIndex;
