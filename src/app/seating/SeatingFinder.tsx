@@ -3,6 +3,7 @@
 import { useState, useMemo, useRef, useEffect } from "react";
 import Image from "next/image";
 import { GuestInfo, getGuestTableLabel, searchGuests } from "@/data/seatingData";
+import SeatingMapModal from "./SeatingMapModal";
 
 interface CompositionKeyboardState {
   shiftY: number;
@@ -12,6 +13,7 @@ interface CompositionKeyboardState {
 export default function SeatingFinder() {
   const [query, setQuery] = useState("");
   const [selectedGuest, setSelectedGuest] = useState<GuestInfo | null>(null);
+  const [isMapOpen, setIsMapOpen] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const [kbState, setKbState] = useState<CompositionKeyboardState>({
@@ -126,6 +128,7 @@ export default function SeatingFinder() {
   const handleClear = () => {
     setQuery("");
     setSelectedGuest(null);
+    setIsMapOpen(false);
     setIsDropdownOpen(false);
     setHighlightedIndex(-1);
     searchInputRef.current?.focus();
@@ -346,10 +349,33 @@ export default function SeatingFinder() {
                   {getGuestTableLabel(selectedGuest)}
                 </h2>
 
+                <div className="mt-5">
+                  <button
+                    type="button"
+                    onClick={() => setIsMapOpen(true)}
+                    className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-[#6d1a36] hover:bg-[#57132a] text-[#faf6ef] border border-[#c4a882]/70 text-[13px] font-serif font-medium uppercase tracking-[0.16em] shadow-sm transition-colors duration-150 cursor-pointer"
+                  >
+                    <svg
+                      className="w-4 h-4 shrink-0 text-[#d4bc9a]"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                      <circle cx="12" cy="10" r="3" />
+                    </svg>
+                    <span>View Seating Map</span>
+                  </button>
+                </div>
+
                 <button
                   type="button"
                   onClick={handleClear}
-                  className="mt-6 inline-block text-[13px] font-serif font-medium uppercase tracking-[0.2em] text-[#6d1a36] hover:text-[#4e1226] border-b border-[#6d1a36]/45 hover:border-[#6d1a36] pb-0.5 transition-colors duration-150 cursor-pointer"
+                  className="mt-5 inline-block text-[13px] font-serif font-medium uppercase tracking-[0.2em] text-[#6d1a36] hover:text-[#4e1226] border-b border-[#6d1a36]/45 hover:border-[#6d1a36] pb-0.5 transition-colors duration-150 cursor-pointer"
                 >
                   Search Again
                 </button>
@@ -367,6 +393,14 @@ export default function SeatingFinder() {
           </p>
         </footer>
       </div>
+
+      {selectedGuest && (
+        <SeatingMapModal
+          guest={selectedGuest}
+          isOpen={isMapOpen}
+          onClose={() => setIsMapOpen(false)}
+        />
+      )}
     </div>
   );
 }

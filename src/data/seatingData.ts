@@ -151,6 +151,13 @@ export const TABLES: TableInfo[] = [
     name: "Table 16",
     description: "Table 16 (includes 4 Media seats for review)",
   },
+  {
+    id: "table-17",
+    number: 17,
+    label: "Table 17",
+    name: "Table 17",
+    description: "Table 17",
+  },
 ];
 
 export const GUESTS: GuestInfo[] = [
