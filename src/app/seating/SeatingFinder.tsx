@@ -4,62 +4,83 @@ import { useState, useMemo, useRef, useEffect } from "react";
 import Image from "next/image";
 import { GuestInfo, getGuestTableLabel, searchGuests } from "@/data/seatingData";
 
+interface CompositionKeyboardState {
+  shiftY: number;
+  dropdownMaxHeight: number;
+}
+
 export default function SeatingFinder() {
   const [query, setQuery] = useState("");
   const [selectedGuest, setSelectedGuest] = useState<GuestInfo | null>(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
-  const [dropdownMaxHeight, setDropdownMaxHeight] = useState(260);
+  const [kbState, setKbState] = useState<CompositionKeyboardState>({
+    shiftY: 0,
+    dropdownMaxHeight: 260,
+  });
 
+  const compositionRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const currentShiftRef = useRef(0);
 
-  // Measure available space below the input when the mobile keyboard is open
-  // so the dropdown stays within the visible viewport without moving elements independently.
+  // Single coordinated Visual Viewport listener:
+  // Manual page scrolling is disabled; when the mobile keyboard opens,
+  // the ONE shared composition container shifts upward smoothly as a unit.
   useEffect(() => {
     if (typeof window === "undefined") return;
     const vv = window.visualViewport;
     if (!vv) return;
 
     let rafId: number | null = null;
-    let wasKeyboardOpen = false;
 
-    const updateDropdownSpace = () => {
+    const updateComposition = () => {
       rafId = null;
-      const isKeyboardOpen = window.innerHeight - vv.height > 120;
+      const comp = compositionRef.current;
+      if (!comp) return;
+
+      const compRect = comp.getBoundingClientRect();
+      const naturalCompHeight = compRect.height;
+      const visibleTop = vv.offsetTop;
+      const visibleBottom = vv.offsetTop + vv.height;
+      const isKeyboardOpen = naturalCompHeight - vv.height > 120;
 
       if (!isKeyboardOpen) {
-        wasKeyboardOpen = false;
-        setDropdownMaxHeight(260);
+        if (currentShiftRef.current !== 0) {
+          currentShiftRef.current = 0;
+          setKbState({ shiftY: 0, dropdownMaxHeight: 260 });
+        }
         return;
       }
 
       const input = searchInputRef.current;
       if (!input) return;
 
-      const rect = input.getBoundingClientRect();
-      const visibleBottom = vv.offsetTop + vv.height;
+      const inputRect = input.getBoundingClientRect();
+      const naturalInputBottom = inputRect.bottom - currentShiftRef.current;
+      const naturalInputTop = inputRect.top - currentShiftRef.current;
 
-      // Scroll the whole page once when the keyboard first opens if the input
-      // does not have comfortable clearance above the keyboard.
-      if (!wasKeyboardOpen) {
-        wasKeyboardOpen = true;
-        const desiredBottom = visibleBottom - 140;
-        if (rect.bottom > desiredBottom) {
-          window.scrollBy({
-            top: rect.bottom - desiredBottom,
-            behavior: "smooth",
-          });
-        }
-      }
+      // Reserve ~140px below the input so both the input and suggestions sit above the keyboard
+      const desiredMaxBottom = visibleBottom - 140;
+      const neededShift = Math.min(0, desiredMaxBottom - naturalInputBottom);
+      // Never push the input itself above the top of the visible viewport
+      const maxSafeUpwardShift = Math.min(0, visibleTop + 16 - naturalInputTop);
+      const shiftY = Math.round(Math.max(neededShift, maxSafeUpwardShift));
 
-      const availableBelow = visibleBottom - rect.bottom - 20;
-      setDropdownMaxHeight(Math.min(260, Math.max(110, Math.floor(availableBelow))));
+      const finalInputBottom = naturalInputBottom + shiftY;
+      const availableBelow = visibleBottom - finalInputBottom - 16;
+      const dropdownMaxHeight = Math.min(
+        260,
+        Math.max(110, Math.floor(availableBelow))
+      );
+
+      currentShiftRef.current = shiftY;
+      setKbState({ shiftY, dropdownMaxHeight });
     };
 
     const scheduleUpdate = () => {
       if (rafId !== null) return;
-      rafId = window.requestAnimationFrame(updateDropdownSpace);
+      rafId = window.requestAnimationFrame(updateComposition);
     };
 
     vv.addEventListener("resize", scheduleUpdate);
@@ -100,9 +121,6 @@ export default function SeatingFinder() {
     setIsDropdownOpen(false);
     setHighlightedIndex(-1);
     searchInputRef.current?.blur();
-    if (typeof window !== "undefined" && window.scrollY > 0) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
   };
 
   const handleClear = () => {
@@ -148,9 +166,17 @@ export default function SeatingFinder() {
   };
 
   return (
-    <div className="min-h-[100dvh] w-full bg-[#1c110b] flex items-center justify-center sm:p-6">
-      {/* Unified wedding page canvas: photograph, branding, and seat finder move together */}
-      <div className="relative w-full min-h-[100dvh] sm:min-h-[min(840px,calc(100dvh-3rem))] sm:max-w-[430px] flex flex-col overflow-hidden sm:rounded-sm sm:border sm:border-[#c4a882]/25 sm:shadow-2xl">
+    <div className="fixed inset-0 w-full bg-[#1c110b] flex items-center justify-center overflow-hidden overscroll-none touch-none sm:p-6">
+      {/* ONE shared composition container: photo, branding, and seat finder move together */}
+      <div
+        ref={compositionRef}
+        style={{
+          transform: kbState.shiftY
+            ? `translateY(${kbState.shiftY}px)`
+            : undefined,
+        }}
+        className="relative w-full h-full sm:h-[min(840px,calc(100%-3rem))] sm:max-w-[430px] flex flex-col overflow-hidden overscroll-none sm:rounded-sm sm:border sm:border-[#c4a882]/25 sm:shadow-2xl transition-transform duration-200 ease-out"
+      >
         {/* Primary Wedding Photograph */}
         <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
           <Image
@@ -200,7 +226,7 @@ export default function SeatingFinder() {
           className="relative z-10 flex-1 flex items-center justify-center px-6 pb-16 sm:pb-20 w-full"
           aria-label="Seat lookup"
         >
-          <div className="w-full max-w-[330px] mx-auto">
+          <div className="w-full max-w-[330px] mx-auto touch-auto">
             {!selectedGuest ? (
               <div className="relative w-full">
                 <div className="mb-3 flex justify-center">
@@ -255,14 +281,14 @@ export default function SeatingFinder() {
                   )}
                 </div>
 
-                {/* Overlay Suggestions Dropdown */}
+                {/* Overlay Suggestions Dropdown (independently scrollable) */}
                 {isDropdownOpen && suggestions.length > 0 && (
                   <div
                     id="seating-suggestions"
                     ref={dropdownRef}
                     role="listbox"
-                    style={{ maxHeight: `${dropdownMaxHeight}px` }}
-                    className="absolute left-0 right-0 top-full mt-2 z-30 bg-[#faf6ef]/[0.98] border border-[#c4a882]/80 rounded-md shadow-lg overflow-y-auto overscroll-contain divide-y divide-[#c4a882]/30"
+                    style={{ maxHeight: `${kbState.dropdownMaxHeight}px` }}
+                    className="absolute left-0 right-0 top-full mt-2 z-30 bg-[#faf6ef]/[0.98] border border-[#c4a882]/80 rounded-md shadow-lg overflow-y-auto overscroll-contain touch-pan-y divide-y divide-[#c4a882]/30"
                   >
                     {suggestions.map((guest, idx) => {
                       const isHighlighted = idx === highlightedIndex;
