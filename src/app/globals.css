@@ -31,10 +31,12 @@
   --font-sans: var(--font-body);
 }
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+@layer base {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
 }
 
 html {
@@ -3324,20 +3326,27 @@ body {
 @keyframes slideUpSeating {
   from {
     opacity: 0;
-    transform: translateY(16px) scale(0.98);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
 .animate-fadeIn {
-  animation: fadeInSeating 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeInSeating 0.22s ease-out forwards;
 }
 
 .animate-slideUp {
-  animation: slideUpSeating 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: slideUpSeating 0.24s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fadeIn,
+  .animate-slideUp {
+    animation: none;
+  }
 }
 
 @media print {

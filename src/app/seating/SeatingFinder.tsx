@@ -2,24 +2,83 @@
 
 import { useState, useMemo, useRef, useEffect } from "react";
 import Image from "next/image";
-import { GuestInfo, searchGuests } from "@/data/seatingData";
+import { GuestInfo, getGuestTableLabel, searchGuests } from "@/data/seatingData";
+
+interface ViewportState {
+  isKeyboardOpen: boolean;
+  visibleHeight: number | null;
+  offsetTop: number;
+  dropdownMaxHeight: number;
+}
 
 export default function SeatingFinder() {
   const [query, setQuery] = useState("");
   const [selectedGuest, setSelectedGuest] = useState<GuestInfo | null>(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const [viewport, setViewport] = useState<ViewportState>({
+    isKeyboardOpen: false,
+    visibleHeight: null,
+    offsetTop: 0,
+    dropdownMaxHeight: 260,
+  });
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const baseHeightRef = useRef<number>(0);
 
-  // Filter predictions
+  // Track mobile virtual keyboard via Visual Viewport API (Android Chrome & iOS Safari)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const vv = window.visualViewport;
+    if (!vv) return;
+
+    baseHeightRef.current = Math.max(window.innerHeight, vv.height);
+
+    const updateViewport = () => {
+      const currentBase = Math.max(baseHeightRef.current, window.innerHeight);
+      const heightDiff = currentBase - vv.height;
+      const isKeyboardOpen = heightDiff > 120;
+
+      // Estimate available space below the search input (~200px from top when keyboard is open)
+      // keeping 20px clearance above the keyboard.
+      const availableBelow = vv.height - 205 - 20;
+      const dropdownMaxHeight = isKeyboardOpen
+        ? Math.min(260, Math.max(120, availableBelow))
+        : 260;
+
+      setViewport({
+        isKeyboardOpen,
+        visibleHeight: isKeyboardOpen ? vv.height : null,
+        offsetTop: isKeyboardOpen ? vv.offsetTop : 0,
+        dropdownMaxHeight,
+      });
+    };
+
+    const handleOrientationOrWindowResize = () => {
+      if (!window.visualViewport) return;
+      if (window.visualViewport.height >= window.innerHeight - 40) {
+        baseHeightRef.current = window.innerHeight;
+      }
+      updateViewport();
+    };
+
+    vv.addEventListener("resize", updateViewport);
+    vv.addEventListener("scroll", updateViewport);
+    window.addEventListener("resize", handleOrientationOrWindowResize);
+
+    return () => {
+      vv.removeEventListener("resize", updateViewport);
+      vv.removeEventListener("scroll", updateViewport);
+      window.removeEventListener("resize", handleOrientationOrWindowResize);
+    };
+  }, []);
+
   const suggestions = useMemo(() => {
     if (!query.trim()) return [];
     return searchGuests(query, 8);
   }, [query]);
 
-  // Handle outside click to close suggestions dropdown
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (
@@ -40,6 +99,7 @@ export default function SeatingFinder() {
     setQuery(guest.name);
     setIsDropdownOpen(false);
     setHighlightedIndex(-1);
+    searchInputRef.current?.blur();
   };
 
   const handleClear = () => {
@@ -85,164 +145,199 @@ export default function SeatingFinder() {
   };
 
   return (
-    <div className="relative min-h-screen w-full flex flex-col items-center justify-center p-4 sm:p-6 overflow-hidden bg-[#f5ebe0]">
-      {/* Layer 1: Parchment texture background */}
+    <div className="min-h-[100dvh] w-full bg-[#1c110b] flex items-center justify-center sm:p-6">
+      {/* Editorial portrait canvas: full-bleed on mobile, poised frame on desktop */}
       <div
-        className="absolute inset-0 pointer-events-none bg-cover bg-center"
+        className={`relative w-full sm:max-w-[430px] flex flex-col overflow-hidden sm:rounded-sm sm:border sm:border-[#c4a882]/25 sm:shadow-2xl transition-[height] duration-200 ease-out ${
+          viewport.isKeyboardOpen
+            ? ""
+            : "min-h-[100dvh] sm:min-h-[min(840px,calc(100dvh-3rem))]"
+        }`}
         style={{
-          backgroundImage: "url('/storybook/parchment.png')",
+          height:
+            viewport.isKeyboardOpen && viewport.visibleHeight
+              ? `${viewport.visibleHeight}px`
+              : undefined,
+          transform:
+            viewport.isKeyboardOpen && viewport.offsetTop
+              ? `translateY(${viewport.offsetTop}px)`
+              : undefined,
         }}
-        aria-hidden="true"
-      />
-
-      {/* Layer 2: Seating BG Photo at 50% opacity */}
-      <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
-        <Image
-          src="/image/Seating BG.JPG"
-          alt="Wedding Background"
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover object-center opacity-50"
-        />
-      </div>
-
-      {/* Layer 3: Soft ambient overlay to ensure optimal contrast */}
-      <div
-        className="absolute inset-0 pointer-events-none bg-gradient-to-b from-[#f5ebe0]/30 via-transparent to-[#f5ebe0]/40"
-        aria-hidden="true"
-      />
-
-      {/* Corner Ornaments */}
-      <div className="page-ornament top-left opacity-60" aria-hidden="true" />
-      <div className="page-ornament top-right opacity-60" aria-hidden="true" />
-      <div className="page-ornament bottom-left opacity-60" aria-hidden="true" />
-      <div className="page-ornament bottom-right opacity-60" aria-hidden="true" />
-
-      {/* Foreground Container - Compact width, not stretched */}
-      <div className="relative z-10 w-full max-w-[280px] sm:max-w-[300px] flex flex-col items-center text-center">
-        {/* Wedding Logo */}
-        <div className="w-44 sm:w-52 mb-1 drop-shadow-md">
+      >
+        {/* Primary Wedding Photograph */}
+        <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
           <Image
-            src="/logo/Wordlogo ate transparent.png"
-            alt="Anjo & Pam"
-            width={1568}
-            height={1088}
+            src="/image/Seating BG.JPG"
+            alt="Anjo and Pam"
+            fill
             priority
-            className="w-full h-auto object-contain"
+            sizes="(max-width: 640px) 100vw, 430px"
+            className="object-cover object-top"
           />
         </div>
 
-        {/* Subtitle */}
-        <p className="font-serif text-xs uppercase tracking-[0.25em] text-[#6d1a36] font-semibold mb-5 drop-shadow-sm">
-          know your seat
-        </p>
+        {/* Soft uniform warm ivory overlay across the entire background */}
+        <div
+          className="absolute inset-0 pointer-events-none bg-[#faf6ef]/30"
+          aria-hidden="true"
+        />
 
-        {/* Name Search Input Field */}
-        {!selectedGuest ? (
-          <div className="w-full relative">
-            <div className="relative">
-              <input
-                ref={searchInputRef}
-                type="text"
-                autoFocus
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setIsDropdownOpen(true);
-                  setHighlightedIndex(-1);
-                }}
-                onFocus={() => {
-                  if (query.trim() && suggestions.length > 0) {
-                    setIsDropdownOpen(true);
-                  }
-                }}
-                onKeyDown={handleKeyDown}
-                placeholder="Enter your name..."
-                className="w-full pl-4 pr-10 py-3.5 sm:py-4 bg-[#fdfaf5]/90 backdrop-blur-sm border border-[#c4a882] rounded-xl text-base font-serif text-[#24140a] shadow-lg placeholder:text-[#6b4c3b]/60 placeholder:italic focus:outline-none focus:ring-2 focus:ring-[#6d1a36]/40 focus:border-[#6d1a36] transition-all"
-                autoComplete="off"
-                aria-autocomplete="list"
-                aria-expanded={isDropdownOpen}
-              />
+        {/* Subtle top scrim for monogram & subtitle legibility */}
+        <div
+          className="absolute inset-x-0 top-0 h-56 pointer-events-none bg-gradient-to-b from-[#faf6ef]/70 via-[#faf6ef]/25 to-transparent"
+          aria-hidden="true"
+        />
 
-              {query && (
+        {/* Top Branding Element: positioned above the couple's heads */}
+        <header
+          className={`relative z-10 px-6 flex flex-col items-center text-center shrink-0 transition-[padding] duration-200 ease-out ${
+            viewport.isKeyboardOpen ? "pt-3" : "pt-14 sm:pt-16"
+          }`}
+        >
+          <div className="w-32 sm:w-36">
+            <Image
+              src="/logo/Wordlogo ate transparent.png"
+              alt="Anjo & Pam"
+              width={1568}
+              height={1088}
+              priority
+              className="w-full h-auto object-contain"
+            />
+          </div>
+        </header>
+
+        {/* Centered Interactive Seat Finder Container */}
+        <main
+          className={`relative z-10 flex-1 flex justify-center px-6 w-full transition-[padding] duration-200 ease-out ${
+            viewport.isKeyboardOpen
+              ? "items-start pt-4 pb-5"
+              : "items-center pb-16 sm:pb-20"
+          }`}
+          aria-label="Seat lookup"
+        >
+          <div className="w-full max-w-[330px] mx-auto">
+            {!selectedGuest ? (
+              <div className="relative w-full">
+                <div className="mb-3 flex justify-center">
+                  <p
+                    className="inline-block bg-[#faf6ef]/90 border border-[#c4a882]/50 rounded-sm px-4 py-1.5 text-center text-xs sm:text-[13px] uppercase tracking-[0.22em] text-[#6d1a36] font-semibold shadow-sm"
+                    style={{ fontFamily: "var(--font-heading)" }}
+                  >
+                    Your Seat Awaits You
+                  </p>
+                </div>
+                <div className="relative w-full">
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    value={query}
+                    onChange={(e) => {
+                      setQuery(e.target.value);
+                      setIsDropdownOpen(true);
+                      setHighlightedIndex(-1);
+                    }}
+                    onFocus={() => {
+                      if (query.trim() && suggestions.length > 0) {
+                        setIsDropdownOpen(true);
+                      }
+                    }}
+                    onKeyDown={handleKeyDown}
+                    placeholder="Search your name"
+                    style={{
+                      minHeight: "50px",
+                      padding: "12px 44px 12px 16px",
+                      boxSizing: "border-box",
+                    }}
+                    className="w-full bg-[#faf6ef]/95 border border-[#6d1a36]/45 rounded-md text-base leading-[22px] font-serif text-[#24140a] shadow-sm placeholder:text-[#6b4c3b]/65 focus:outline-none focus:border-[#6d1a36] focus:ring-1 focus:ring-[#6d1a36]/40 transition-colors duration-150"
+                    autoComplete="off"
+                    role="combobox"
+                    aria-label="Search your name"
+                    aria-autocomplete="list"
+                    aria-controls="seating-suggestions"
+                    aria-expanded={isDropdownOpen && suggestions.length > 0}
+                  />
+
+                  {query && (
+                    <button
+                      type="button"
+                      onClick={handleClear}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-sm text-[#6b4c3b]/75 hover:text-[#6d1a36] hover:bg-[#eddcd2]/50 flex items-center justify-center text-xs transition-colors duration-150 cursor-pointer"
+                      aria-label="Clear search"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+
+                {/* Overlay Suggestions Dropdown (does not shift the search input) */}
+                {isDropdownOpen && suggestions.length > 0 && (
+                  <div
+                    id="seating-suggestions"
+                    ref={dropdownRef}
+                    role="listbox"
+                    style={{ maxHeight: `${viewport.dropdownMaxHeight}px` }}
+                    className="absolute left-0 right-0 top-full mt-2 z-30 bg-[#faf6ef]/[0.98] border border-[#c4a882]/80 rounded-md shadow-lg overflow-y-auto divide-y divide-[#c4a882]/30"
+                  >
+                    {suggestions.map((guest, idx) => {
+                      const isHighlighted = idx === highlightedIndex;
+                      return (
+                        <button
+                          key={guest.id}
+                          type="button"
+                          role="option"
+                          aria-selected={isHighlighted}
+                          onClick={() => handleSelectGuest(guest)}
+                          onMouseEnter={() => setHighlightedIndex(idx)}
+                          className={`w-full min-h-[46px] flex items-center text-left px-3.5 py-2.5 text-base font-serif leading-snug transition-colors duration-100 cursor-pointer ${
+                            isHighlighted
+                              ? "bg-[#eddcd2]/65 text-[#6d1a36]"
+                              : "text-[#24140a] hover:bg-[#eddcd2]/45"
+                          }`}
+                        >
+                          <span className="block truncate">{guest.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Subtle no-match guidance */}
+                {query.trim().length >= 2 && suggestions.length === 0 && (
+                  <p className="absolute left-0 right-0 top-full mt-2 text-center text-xs font-serif text-[#faf6ef] bg-[#24140a]/65 rounded px-3 py-1.5">
+                    No match found. Try your first or last name.
+                  </p>
+                )}
+              </div>
+            ) : (
+              /* Personalized Wedding Place Card in the exact same centered position */
+              <div className="w-full bg-[#faf6ef]/[0.97] border border-[#c4a882]/80 rounded-md p-6 sm:p-7 text-center shadow-md animate-fadeIn">
+                <p className="text-[19px] sm:text-xl font-serif font-medium text-[#24140a] tracking-wide leading-snug">
+                  {selectedGuest.name}
+                </p>
+
+                <div
+                  className="w-12 h-px bg-[#c4a882]/75 mx-auto my-5"
+                  aria-hidden="true"
+                />
+
+                <h2
+                  className="text-[30px] sm:text-[32px] font-bold text-[#6d1a36] tracking-wide leading-tight"
+                  style={{ fontFamily: "var(--font-heading)" }}
+                >
+                  {getGuestTableLabel(selectedGuest)}
+                </h2>
+
                 <button
                   type="button"
                   onClick={handleClear}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#eddcd2] hover:bg-[#c4a882]/50 text-[#6b4c3b] flex items-center justify-center text-xs font-serif transition-colors"
-                  aria-label="Clear name"
+                  className="mt-6 inline-block text-[13px] font-serif font-medium uppercase tracking-[0.2em] text-[#6d1a36] hover:text-[#4e1226] border-b border-[#6d1a36]/45 hover:border-[#6d1a36] pb-0.5 transition-colors duration-150 cursor-pointer"
                 >
-                  ✕
+                  Search Again
                 </button>
-              )}
-            </div>
-
-            {/* Predictive Text Dropdown */}
-            {isDropdownOpen && suggestions.length > 0 && (
-              <div
-                ref={dropdownRef}
-                className="absolute left-0 right-0 top-full mt-1.5 bg-[#fdfaf5]/95 backdrop-blur-md border border-[#c4a882] rounded-xl shadow-2xl overflow-hidden z-30 max-h-56 overflow-y-auto divide-y divide-[#c4a882]/20 text-left"
-              >
-                {suggestions.map((guest, idx) => {
-                  const isHighlighted = idx === highlightedIndex;
-                  return (
-                    <button
-                      key={guest.id}
-                      type="button"
-                      onClick={() => handleSelectGuest(guest)}
-                      onMouseEnter={() => setHighlightedIndex(idx)}
-                      className={`w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-serif transition-colors ${
-                        isHighlighted
-                          ? "bg-[#c4a882]/35 text-[#2c1810]"
-                          : "hover:bg-[#eddcd2]/50 text-[#24140a]"
-                      }`}
-                    >
-                      <span className="font-medium truncate">{guest.name}</span>
-                      <span className="text-[10px] text-[#6d1a36] italic shrink-0">
-                        Select →
-                      </span>
-                    </button>
-                  );
-                })}
               </div>
             )}
-
-            {/* No match hint */}
-            {query.trim().length >= 2 &&
-              !isDropdownOpen &&
-              suggestions.length === 0 && (
-                <p className="text-center text-[11px] font-serif italic text-[#6d1a36] mt-3 drop-shadow-sm font-medium">
-                  No match found. Please check spelling or try first name only.
-                </p>
-              )}
           </div>
-        ) : (
-          /* Table Result Reveal - Readable Font, Name & Table Number inside container, Search Again button outside with generous margin */
-          <div className="w-full flex flex-col items-center">
-            <div className="w-full bg-[#fdfaf5]/95 backdrop-blur-md border border-[#c4a882] rounded-2xl shadow-2xl px-6 py-8 text-center text-[#24140a] animate-slideUp">
-              <h2
-                className="text-2xl sm:text-3xl font-medium text-[#2c1810] leading-snug tracking-normal mb-3"
-                style={{ fontFamily: "var(--font-heading)" }}
-              >
-                {selectedGuest.name}
-              </h2>
-
-              <div className="h-[1px] w-12 bg-[#c4a882]/50 mx-auto my-3" />
-
-              <p className="text-3xl sm:text-4xl font-serif font-bold text-[#6d1a36] tracking-wide">
-                Table {selectedGuest.tableNumber}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleClear}
-              className="mt-12 px-9 py-3.5 bg-gradient-to-r from-[#6d1a36] to-[#8b2252] text-[#faf6ef] text-xs font-serif font-medium uppercase tracking-[0.2em] rounded-full border border-[#c4a882]/80 shadow-xl hover:shadow-2xl hover:from-[#5a142c] hover:to-[#741b43] hover:scale-[1.03] active:scale-[0.98] transition-all cursor-pointer animate-slideUp"
-            >
-              Search again
-            </button>
-          </div>
-        )}
+        </main>
       </div>
     </div>
   );
