@@ -201,6 +201,12 @@ export default function SeatingFinder() {
           aria-hidden="true"
         />
 
+        {/* Subtle bottom scrim for hashtag legibility */}
+        <div
+          className="absolute inset-x-0 bottom-0 h-28 pointer-events-none bg-gradient-to-t from-[#faf6ef]/85 via-[#faf6ef]/40 to-transparent"
+          aria-hidden="true"
+        />
+
         {/* Top Branding Element: positioned above the couple's heads */}
         <header className="relative z-10 pt-14 sm:pt-16 px-6 flex flex-col items-center text-center shrink-0">
           <div className="w-32 sm:w-36">
@@ -223,7 +229,7 @@ export default function SeatingFinder() {
 
         {/* Centered Seat Finder Content */}
         <main
-          className="relative z-10 flex-1 flex items-center justify-center px-6 pb-16 sm:pb-20 w-full"
+          className="relative z-10 flex-1 flex items-center justify-center px-6 pb-6 sm:pb-8 w-full"
           aria-label="Seat lookup"
         >
           <div className="w-full max-w-[330px] mx-auto touch-auto">
@@ -316,8 +322,8 @@ export default function SeatingFinder() {
 
                 {/* Subtle no-match guidance */}
                 {query.trim().length >= 2 && suggestions.length === 0 && (
-                  <p className="absolute left-0 right-0 top-full mt-2 text-center text-xs font-serif text-[#faf6ef] bg-[#24140a]/65 rounded px-3 py-1.5">
-                    No match found. Try your first or last name.
+                  <p className="absolute left-0 right-0 top-full mt-2 text-center text-xs font-serif text-[#faf6ef] bg-[#24140a]/75 rounded px-3 py-2">
+                    No Match Found, Please Approach Mrs. Vicky Derla
                   </p>
                 )}
               </div>
@@ -351,6 +357,15 @@ export default function SeatingFinder() {
             )}
           </div>
         </main>
+
+        {/* Wedding Hashtags Footer */}
+        <footer className="relative z-10 pb-6 sm:pb-7 px-6 text-center shrink-0 pointer-events-none">
+          <p className="font-serif italic text-xs sm:text-[13px] leading-relaxed text-[#24140a] tracking-wide">
+            #ANJOurneytoforeverwithPAM
+            <br />
+            #ANJOfoundhisPAMhabambuhay
+          </p>
+        </footer>
       </div>
     </div>
   );
